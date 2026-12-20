@@ -1,0 +1,10 @@
+services:
+  app:
+    build: .
+    image: asisten-belajar-ai:1.0
+    container_name: asisten-belajar-ai
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    restart: unless-stopped

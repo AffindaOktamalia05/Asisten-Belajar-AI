@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asisten Belajar AI</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --text: #1d2433; --muted: #667085; --line: #e3e6ee;
+    --accent: #3b5bdb; --accent-soft: #e8edff; --danger: #c92a2a; --ok: #2b8a3e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --card: #1a1f2b; --text: #e8ebf3; --muted: #9aa3b5; --line: #2a3142;
+      --accent: #748ffc; --accent-soft: #232b4a; --danger: #ff8787; --ok: #69db7c;
+    }
+  }
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 1.4rem; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 32px; display: grid; grid-template-columns: 1fr 280px; gap: 16px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab { border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: .9rem; }
+  .tab[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .panel[hidden] { display: none; }
+  button.btn { background: var(--accent); color: #fff; border: 0; padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: .9rem; }
+  button.btn.ghost { background: var(--accent-soft); color: var(--accent); }
+  button.btn:disabled { opacity: .55; cursor: not-allowed; }
+  input[type=text], select, textarea { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+  textarea { resize: vertical; min-height: 160px; }
+  label.small { font-size: .8rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  .row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin: 10px 0; }
+  .row > div { flex: 1; min-width: 150px; }
+  .notice { padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); font-size: .85rem; margin-bottom: 12px; }
+  .notice.warn { background: #fff3bf; color: #5f3dc4; }
+  @media (prefers-color-scheme: dark) { .notice.warn { background: #3b3320; color: #ffe066; } }
+  .status { font-size: .85rem; margin: 8px 0; min-height: 1.2em; }
+  .status.err { color: var(--danger); } .status.ok { color: var(--ok); }
+  /* chat */
+  #chatLog { height: 420px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); }
+  .msg { margin: 0 0 10px; display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .bubble { max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); white-space: pre-wrap; word-wrap: break-word; }
+  .msg.user .bubble { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .bubble code { background: var(--accent-soft); color: var(--text); padding: 1px 4px; border-radius: 4px; }
+  .bubble pre { margin: 8px 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; white-space: pre; }
+  .bubble pre code { background: none; padding: 0; font-size: .85rem; }
+  /* caption */
+  .cues { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
+  .cue { padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: .88rem; white-space: pre-line; }
+  .cue:last-child { border-bottom: 0; }
+  .cue time { display: block; color: var(--muted); font-size: .75rem; }
+  video, audio { width: 100%; margin-top: 10px; border-radius: 8px; }
+  .preview { max-width: 100%; max-height: 260px; border-radius: 8px; margin-top: 10px; border: 1px solid var(--line); }
+  /* materi */
+  aside h2 { font-size: 1rem; margin: 0 0 6px; }
+  aside p { color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
+  .materi { display: flex; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); font-size: .85rem; }
+  .materi input { margin-top: 3px; }
+  .materi .t { flex: 1; word-break: break-word; }
+  .materi button { background: none; border: 0; color: var(--danger); cursor: pointer; font-size: .8rem; }
+  .empty { color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Asisten Belajar AI</h1>
+  <p>Chatbot LLM, Auto Caption, dan Image to Text. Hasil caption dan catatan bisa dijadikan materi untuk ditanyakan ke chatbot.</p>
+</header>
+
+<main>
+  <section class="card">
+    <div id="keyWarn"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="chat">Chatbot</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="caption">Auto Caption</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="ocr">Image to Text</button>
+    </div>
+
+    <!-- Chat -->
+    <div class="panel" id="panel-chat">
+      <div id="chatLog" aria-live="polite"></div>
+      <div class="row">
+        <div style="flex:4"><input type="text" id="chatInput" placeholder="Tanya sesuatu tentang materi kuliahmu..." autocomplete="off"></div>
+        <div style="flex:0 0 auto;min-width:0"><button class="btn" id="chatSend">Kirim</button></div>
+        <div style="flex:0 0 auto;min-width:0"><button class="btn ghost" id="chatClear">Reset</button></div>
+      </div>
+      <div class="status" id="chatStatus"></div>
+    </div>
+
+    <!-- Caption -->
+    <div class="panel" id="panel-caption" hidden>
+      <div class="notice">Unggah audio atau video (mp3, wav, m4a, mp4, webm) maksimal 25 MB. Hasilnya berupa subtitle SRT dan VTT dengan timestamp.</div>
+      <div class="row">
+        <div style="flex:3"><label class="small" for="capFile">File audio atau video</label><input type="file" id="capFile" accept="audio/*,video/*"></div>
+        <div>
+          <label class="small" for="capLang">Bahasa ucapan</label>
+          <select id="capLang">
+            <option value="">Deteksi otomatis</option>
+            <option value="id">Indonesia</option>
+            <option value="en">Inggris</option>
+            <option value="jv">Jawa</option>
+            <option value="ms">Melayu</option>
+            <option value="ar">Arab</option>
+            <option value="zh">Mandarin</option>
+            <option value="ja">Jepang</option>
+          </select>
+        </div>
+        <div style="flex:0 0 auto;min-width:0"><button class="btn" id="capRun">Buat Caption</button></div>
+      </div>
+      <div class="status" id="capStatus"></div>
+      <div id="capResult" hidden>
+        <div id="capMedia"></div>
+        <div class="row">
+          <button class="btn ghost" id="dlSrt">Unduh .srt</button>
+          <button class="btn ghost" id="dlVtt">Unduh .vtt</button>
+          <button class="btn ghost" id="dlTxt">Unduh .txt</button>
+          <button class="btn" id="capToMateri">Simpan ke Materi</button>
+        </div>
+        <div class="cues" id="capCues"></div>
+      </div>
+    </div>
+
+    <!-- OCR -->
+    <div class="panel" id="panel-ocr" hidden>
+      <div class="notice">Unggah foto papan tulis, slide, atau catatan tulisan tangan (PNG, JPEG, WEBP, maksimal 10 MB).</div>
+      <div class="row">
+        <div style="flex:3"><label class="small" for="ocrFile">Gambar</label><input type="file" id="ocrFile" accept="image/png,image/jpeg,image/webp,image/heic"></div>
+        <div>
+          <label class="small" for="ocrMode">Mode hasil</label>
+          <select id="ocrMode">
+            <option value="persis">Salin persis</option>
+            <option value="rapi">Rapikan jadi catatan</option>
+          </select>
+        </div>
+        <div style="flex:0 0 auto;min-width:0"><button class="btn" id="ocrRun">Ekstrak Teks</button></div>
+      </div>
+      <img id="ocrPreview" class="preview" alt="Pratinjau gambar" hidden>
+      <div class="status" id="ocrStatus"></div>
+      <div id="ocrResult" hidden>
+        <label class="small" for="ocrText">Hasil (bisa diedit sebelum disimpan)</label>
+        <textarea id="ocrText"></textarea>
+        <div class="row">
+          <button class="btn ghost" id="ocrCopy">Salin</button>
+          <button class="btn" id="ocrToMateri">Simpan ke Materi</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Materi Belajar</h2>
+    <p>Centang materi yang ingin dipakai chatbot sebagai konteks jawaban. Data tersimpan di browser ini saja.</p>
+    <div id="materiList"></div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Tab ----------
+  document.querySelectorAll('.tab').forEach((t) =>
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+      ['chat', 'caption', 'ocr'].forEach((n) => ($('panel-' + n).hidden = n !== t.dataset.tab));
+    }),
+  );
+
+  const setStatus = (el, msg, kind) => {
+    el.textContent = msg || '';
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  };
+
+  async function api(url, options) {
+    const r = await fetch(url, options);
+    let data = {};
+    try { data = await r.json(); } catch { /* bukan JSON */ }
+    if (!r.ok) throw new Error(data.error || 'Permintaan gagal (' + r.status + ')');
+    return data;
+  }
+
+  // ---------- Status API key ----------
+  api('/api/health').then((h) => {
+    const missing = [];
+    if (!h.groq) missing.push('GROQ_API_KEY (Chat dan Auto Caption)');
+    if (!h.gemini) missing.push('GEMINI_API_KEY (Image to Text)');
+    if (missing.length) {
+      $('keyWarn').innerHTML = '<div class="notice warn">Belum diisi di .env: ' + missing.join(', ') + '</div>';
+    }
+  }).catch(() => {});
+
+  // ---------- Materi ----------
+  const KEY = 'materi.v1';
+  let materi = [];
+  try { materi = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { materi = []; }
+  const saveMateri = () => { try { localStorage.setItem(KEY, JSON.stringify(materi)); } catch { /* storage penuh */ } };
+
+  function renderMateri() {
+    const box = $('materiList');
+    box.innerHTML = '';
+    if (!materi.length) { box.innerHTML = '<div class="empty">Belum ada materi.</div>'; return; }
+    materi.forEach((m) => {
+      const row = document.createElement('div');
+      row.className = 'materi';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = m.selected;
+      cb.addEventListener('change', () => { m.selected = cb.checked; saveMateri(); });
+      const t = document.createElement('div');
+      t.className = 't';
+      t.textContent = m.title + ' (' + m.text.length + ' karakter)';
+      const del = document.createElement('button');
+      del.textContent = 'Hapus';
+      del.addEventListener('click', () => { materi = materi.filter((x) => x.id !== m.id); saveMateri(); renderMateri(); });
+      row.append(cb, t, del);
+      box.appendChild(row);
+    });
+  }
+  function addMateri(title, text) {
+    materi.unshift({ id: Date.now() + Math.random(), title, text, selected: true });
+    saveMateri(); renderMateri();
+  }
+  renderMateri();
+
+  // ---------- Chat ----------
+  let history = [];
+  const log = $('chatLog');
+
+  function inlineFormat(line) {
+    line = line.replace(/^#{1,6}\s+(.*)$/, '<strong>$1</strong>');
+    line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    line = line.replace(/(^|[^*\w])\*([^*\n]+)\*(?![*\w])/g, '$1<em>$2</em>');
+    return line.replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+  function renderText(el, text) {
+    // Escape dulu agar aman dari XSS, baru ubah sebagian Markdown sederhana
+    const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    let html = '';
+    let last = 0;
+    const fence = /```[\w-]*[ \t]*\n?([\s\S]*?)(```|$)/g;
+    const addText = (t) => {
+      t = t.replace(/^\n+|\n+$/g, '');
+      if (t) html += '<div>' + t.split('\n').map(inlineFormat).join('\n') + '</div>';
+    };
+    let m;
+    while ((m = fence.exec(esc)) !== null) {
+      addText(esc.slice(last, m.index));
+      html += '<pre><code>' + m[1].replace(/\n+$/, '') + '</code></pre>';
+      last = m.index + m[0].length;
+      if (m[0].length === 0) fence.lastIndex++;
+    }
+    addText(esc.slice(last));
+    el.innerHTML = html;
+  }
+  function addBubble(role, text) {
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ' + role;
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    renderText(b, text);
+    wrap.appendChild(b);
+    log.appendChild(wrap);
+    log.scrollTop = log.scrollHeight;
+    return b;
+  }
+  addBubble('assistant', 'Halo! Aku asisten belajarmu. Simpan transkrip kuliah atau catatan dari gambar ke Materi, lalu tanyakan di sini.');
+
+  async function sendChat() {
+    const input = $('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    addBubble('user', text);
+    history.push({ role: 'user', content: text });
+    $('chatSend').disabled = true;
+    setStatus($('chatStatus'), 'Menunggu jawaban...');
+    const ctx = materi.filter((m) => m.selected).map((m) => '### ' + m.title + '\n' + m.text).join('\n\n');
+    try {
+      const data = await api('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history, materi: ctx }),
+      });
+      history.push({ role: 'assistant', content: data.reply });
+      addBubble('assistant', data.reply);
+      setStatus($('chatStatus'), '');
+    } catch (e) {
+      history.pop();
+      setStatus($('chatStatus'), e.message, 'err');
+    } finally {
+      $('chatSend').disabled = false;
+      input.focus();
+    }
+  }
+  $('chatSend').addEventListener('click', sendChat);
+  $('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+  $('chatClear').addEventListener('click', () => { history = []; log.innerHTML = ''; addBubble('assistant', 'Percakapan direset.'); });
+
+  // ---------- Auto Caption ----------
+  let cap = null; // { srt, vtt, text, name }
+  let mediaUrl = null, vttUrl = null;
+  const fmt = (s) => {
+    const m = Math.floor(s / 60), x = (s % 60).toFixed(1).padStart(4, '0');
+    return String(m).padStart(2, '0') + ':' + x;
+  };
+  function download(name, content, type) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  $('capRun').addEventListener('click', async () => {
+    const file = $('capFile').files[0];
+    if (!file) return setStatus($('capStatus'), 'Pilih file terlebih dahulu.', 'err');
+    if (file.size > 25 * 1024 * 1024) return setStatus($('capStatus'), 'Ukuran file melebihi 25 MB.', 'err');
+    $('capRun').disabled = true;
+    $('capResult').hidden = true;
+    setStatus($('capStatus'), 'Memproses, mohon tunggu...');
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('language', $('capLang').value);
+    try {
+      const d = await api('/api/caption', { method: 'POST', body: fd });
+      cap = { srt: d.srt, vtt: d.vtt, text: d.text, name: file.name.replace(/\.[^.]+$/, '') };
+
+      if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+      if (vttUrl) URL.revokeObjectURL(vttUrl);
+      mediaUrl = URL.createObjectURL(file);
+      vttUrl = URL.createObjectURL(new Blob([d.vtt], { type: 'text/vtt' }));
+      const box = $('capMedia');
+      box.innerHTML = '';
+      if (file.type.startsWith('video/')) {
+        const v = document.createElement('video');
+        v.controls = true; v.src = mediaUrl;
+        const tr = document.createElement('track');
+        tr.kind = 'subtitles'; tr.label = 'Caption'; tr.srclang = d.language || 'id'; tr.src = vttUrl; tr.default = true;
+        v.appendChild(tr);
+        box.appendChild(v);
+      } else {
+        const a = document.createElement('audio');
+        a.controls = true; a.src = mediaUrl;
+        box.appendChild(a);
+      }
+
+      const cues = $('capCues');
+      cues.innerHTML = '';
+      d.cues.forEach((c) => {
+        const el = document.createElement('div');
+        el.className = 'cue';
+        const tm = document.createElement('time');
+        tm.textContent = fmt(c.start) + ' - ' + fmt(c.end);
+        const tx = document.createElement('span');
+        tx.textContent = c.text;
+        el.append(tm, tx);
+        cues.appendChild(el);
+      });
+      $('capResult').hidden = false;
+      setStatus($('capStatus'), 'Selesai. Bahasa terdeteksi: ' + (d.language || 'tidak diketahui') + '.', 'ok');
+    } catch (e) {
+      setStatus($('capStatus'), e.message, 'err');
+    } finally {
+      $('capRun').disabled = false;
+    }
+  });
+  $('dlSrt').addEventListener('click', () => cap && download(cap.name + '.srt', cap.srt, 'application/x-subrip'));
+  $('dlVtt').addEventListener('click', () => cap && download(cap.name + '.vtt', cap.vtt, 'text/vtt'));
+  $('dlTxt').addEventListener('click', () => cap && download(cap.name + '.txt', cap.text, 'text/plain'));
+  $('capToMateri').addEventListener('click', () => {
+    if (!cap) return;
+    addMateri('Transkrip: ' + cap.name, cap.text);
+    setStatus($('capStatus'), 'Transkrip disimpan ke Materi.', 'ok');
+  });
+
+  // ---------- Image to Text ----------
+  let ocrName = '';
+  $('ocrFile').addEventListener('change', () => {
+    const f = $('ocrFile').files[0];
+    const img = $('ocrPreview');
+    if (!f) { img.hidden = true; return; }
+    img.src = URL.createObjectURL(f);
+    img.hidden = false;
+  });
+  $('ocrRun').addEventListener('click', async () => {
+    const file = $('ocrFile').files[0];
+    if (!file) return setStatus($('ocrStatus'), 'Pilih gambar terlebih dahulu.', 'err');
+    if (file.size > 10 * 1024 * 1024) return setStatus($('ocrStatus'), 'Ukuran gambar melebihi 10 MB.', 'err');
+    $('ocrRun').disabled = true;
+    $('ocrResult').hidden = true;
+    setStatus($('ocrStatus'), 'Membaca gambar...');
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('mode', $('ocrMode').value);
+    try {
+      const d = await api('/api/ocr', { method: 'POST', body: fd });
+      ocrName = file.name.replace(/\.[^.]+$/, '');
+      $('ocrText').value = d.text;
+      $('ocrResult').hidden = false;
+      setStatus($('ocrStatus'), 'Selesai. Periksa hasilnya sebelum disimpan.', 'ok');
+    } catch (e) {
+      setStatus($('ocrStatus'), e.message, 'err');
+    } finally {
+      $('ocrRun').disabled = false;
+    }
+  });
+  $('ocrCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('ocrText').value); setStatus($('ocrStatus'), 'Teks disalin.', 'ok'); }
+    catch { setStatus($('ocrStatus'), 'Gagal menyalin, salin manual dari kotak teks.', 'err'); }
+  });
+  $('ocrToMateri').addEventListener('click', () => {
+    const t = $('ocrText').value.trim();
+    if (!t) return;
+    addMateri('Catatan gambar: ' + ocrName, t);
+    setStatus($('ocrStatus'), 'Catatan disimpan ke Materi.', 'ok');
+  });
+})();
+</script>
+</body>
+</html>
